@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#211638">
-<meta name="description" content="夕暮れの峡谷で機械竜を撃ち抜け。片手でも遊べるドット絵の3Dシューティング。">
+<meta name="description" content="飛兵を一掃し、炎の翼で機械竜を撃ち抜け。片手でも遊べるドット絵の3Dシューティング。">
 <title>DUSK COIL｜ダスクコイル</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="game" data-mode="title">
@@ -28,14 +28,19 @@
   <button class="square" id="full" aria-label="全画面にする"><canvas data-icon="expand"></canvas></button>
   <button hidden class="square" id="pause" aria-label="一時停止"><canvas data-icon="pause"></canvas></button>
  </div>
+ <div id="flightBar" hidden>
+  <div id="pilotRank"><strong id="grade">D</strong><div>RANK <br><small id="seals">0/15</small></div></div>
+  <div id="power"><div id="powerName">BURST</div><div id="meter"><i></i></div></div>
+ </div>
  <div id="hint" hidden></div>
- <button id="pulse" hidden aria-label="パルス発動"><canvas data-icon="bolt"></canvas><span>パルス</span></button>
+ <button id="pulse" hidden aria-label="限界解放"><canvas data-icon="bolt"></canvas><span>解放</span></button>
  <dialog id="panel" aria-labelledby="heading">
   <h2 id="heading"></h2>
   <div id="guide">
-   <div class="tip"><canvas id="pilotTip"></canvas><div><b>移動 ＋ 自動ショット</b><p>画面のどこでもドラッグ。PCではマウス移動か、矢印キー・WASD。照準を敵に合わせよう。</p></div></div>
-   <div class="tip"><canvas id="enemyTip"></canvas><div><b>機械竜の節を狙おう</b><p>胴を撃ち抜くと、後ろの節が新しい竜に。頭を倒すと連鎖爆発！ 赤い弾と突進をよけよう。</p></div></div>
-   <div class="tip"><canvas data-icon="bolt"></canvas><div><b>ピンチにはパルス</b><p>右下のボタンかスペースキーで敵弾を消して一斉攻撃。時間で再充電。全5ウェーブを制覇しよう。</p></div></div>
+   <div class="tip"><canvas id="pilotTip"></canvas><div><b>照準を振って、群れを一掃</b><p>ドラッグ、マウス、矢印キー・WASDで移動。動くと拡散、止めると集中レーザー。射撃は自動。</p></div></div>
+   <div class="tip"><canvas id="enemyTip"></canvas><div><b>機械竜は頭が弱点</b><p>胴を切ると分裂、頭を倒すと連鎖爆発。赤い弾と突進を回避。女王の護衛は先に倒そう。</p></div></div>
+   <div class="tip"><canvas data-icon="bolt"></canvas><div><b>「解放」で炎の翼を展開</b><p>満タンで右下をタップ、またはスペースキー。敵弾と群れを払い、3.6秒間、金色の多重砲撃！ 撃破で再充電。</p></div></div>
+   <div class="tip"><canvas data-icon="cup"></canvas><div><b>全5波で最高ランク SS を狙え</b><p>画面上の残り秒数・目標連撃・無傷に各1点。2点で援護機、8点で2機、14点でSS。被弾で連撃はリセット。</p></div></div>
    <label><input id="motion" type="checkbox">画面の揺れや動きを控えめにする</label>
   </div>
   <div id="result" hidden><div id="record"></div><canvas id="total"></canvas><div id="report"></div></div>
@@ -49,7 +54,9 @@
  <noscript>ゲームを遊ぶには JavaScript を有効にしてください。</noscript>
 </main>
 <script src="three.min.js"></script>
-<script src="art.js"></script>
-<script src="main.js"></script>
+<script src="art.js?v=2"></script>
+<script src="flight.js?v=2"></script>
+<script src="battle.js?v=2"></script>
+<script src="main.js?v=2"></script>
 </body>
 </html>
