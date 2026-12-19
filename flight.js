@@ -181,11 +181,7 @@ function queenCrown(c,size,w){
   if(i%2===0)spark(c,0,-r,1,white);
  }
  c.restore();
- if(!w.lock&&w.attack<.46&&w.links[0].y<player.y-.09){
-  const f=clamp(1-w.attack/.46,0,1);
-  shine(c,-size*.32,size*.19,r*.82,pink);
-  ellipse(c,-size*.32,size*.19,2+f*r*.21,2+f*r*.21,white);
- }
+
 }
 function paintFlock(c,guards){
  for(const d of flock){
@@ -196,9 +192,11 @@ function paintFlock(c,guards){
    laser(c,x,y,core.x*W,core.y*H,4,pink,gold);
    ring(c,x,y,size*.58,sun,true);
   }
-  if(d.kind&&!d.fired&&d.t>1.25)shine(c,x,y,size,flame,.85);
+  if(pending?.source===d)shine(c,x,y,size,flame,.85);
   if(!d.kind&&d.t>3.2)ray(c,x,y,x,y+size*.8,'#a244be',2);
+  if(d.kind===11&&d.blink)c.globalAlpha=.67;
   draw(c,sprites.flock[d.kind][floor((elapsed+d.i*.067)*6)%2],x,y,size);
+  c.globalAlpha=1;paintDroneDetails(c,d,x,y,size);
   if(d.flash>0)spark(c,x,y,4);
  }
 }
@@ -296,6 +294,10 @@ function paintPilot(c,sz){
 }
 function flightHUD(c){
  const y=round(H*(portrait?.72:.61)),x=round(W*.046);
+ if(frost>0&&between<=0){
+  c.strokeStyle='#51e9ff90';c.lineWidth=4;c.strokeRect(0,0,W,H);
+  outlined(c,'SLOW',W-x-14,H*.694,cyan,1,1);
+ }
  const boss=waves.find(w=>w.boss&&w.links[0]?.live);
  if(boss){
   const n=boss.links[0],shield=shielded(boss),w=round(Math.min(W*.53,unit*.54));
@@ -303,7 +305,7 @@ function flightHUD(c){
   const col=shield?mint:boss.guardCalled?'#ff4358':sun;
   outlined(c,shield?'BREAK GUARDS':boss.guardCalled?'QUEEN  RAGE':'COIL QUEEN',W/2,top-10,shield?col:white,1,1);
   box(c,left-2,top-1,w+4,6,ink);box(c,left,top,w,4,'#672849');
-  box(c,left,top,w*n.hp/64,4,col);box(c,left,top,w*n.hp/64,1,white);
+  box(c,left,top,w*n.hp/90,4,col);box(c,left,top,w*n.hp/90,1,white);
   for(let i=1;i<8;i++)box(c,left+w*i/8,top,1,4,ink);
  }
  if(streak>=2&&between<=0){
@@ -313,7 +315,7 @@ function flightHUD(c){
   if(range(player.x,player.y,a/W,b/H)<unit*.2||range(player.ax,player.ay,a/W,b/H)<unit*.15)c.globalAlpha=.34;
   outlined(c,s,a,y,col,k,2);
   outlined(c,'CHAIN',x+17,b+4,chainGlow>.1?white:gold,1,1);
-  box(c,x-1,b+14,36,4,ink);box(c,x,b+15,34*comboTime/2.15,2,col);c.restore();
+  box(c,x-1,b+14,36,4,ink);box(c,x,b+15,34*comboTime/2.65,2,col);c.restore();
  }
  if(between>0){
   const m=marks[marks.length-1];

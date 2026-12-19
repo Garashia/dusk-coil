@@ -157,3 +157,43 @@ input{accent-color:#ffcc54;width:20px;height:20px}
  .summary{margin:6px 0;line-height:1.55}
  .pace,.personal{font-size:12px}
 }
+.submenu{display:flex;gap:10px;justify-content:center}
+#menu .submenu button{width:clamp(128px,17.9vh,174px);gap:.46em}
+#menu .submenu #cover{width:1.37em}
+#mission{position:absolute;left:0;top:calc(100% + 7px);font:800 clamp(12px,1.9vmin,16px)/1.4 system-ui;color:#fff2b4;white-space:nowrap;text-shadow:1px 1px 1px #180f2e;padding:2px 7px;border-left:3px solid #ffdc5f;background:#241133b8}
+#book{width:min(840px,94vw);padding:0}
+#book[open]{display:flex;flex-direction:column}
+#book header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:#30204c;border-bottom:2px solid #815687}
+#book h2{margin:0;font-size:22px}
+#shut{height:46px;width:96px;font-size:15px}
+#species{display:grid;grid-template-columns:1fr 1fr;overflow:auto;overscroll-behavior:contain;padding:0 16px 8px;column-gap:22px;outline:none;touch-action:pan-y}
+#species>div{display:grid;grid-template-columns:58px 1fr;align-content:center;column-gap:10px;text-align:left;padding:9px 0;border-bottom:1px solid #50345c}
+#species canvas{grid-row:span 2;align-self:center;width:100%}
+#species b{color:#ffde81;font-size:15px}
+#species p{font-size:13px;margin:2px 0 0;color:#e0d8f4;font-weight:500;line-height:1.55}
+@media(max-width:675px){#species{grid-template-columns:1fr}#book header{padding:7px 16px}}
+@media(max-height:580px) and (orientation:landscape){
+ #menu .submenu button{width:clamp(108px,21vw,136px);height:49px;font-size:15px}
+ #menu .primary{width:clamp(155px,34vw,212px)}
+ #mission{top:calc(100% + 2px);font-size:11px}
+ #guide{display:grid;grid-template-columns:1fr 1fr;gap:4px 15px}
+ #guide .tip{gap:8px}
+ #guide .tip canvas{width:30px}
+ #guide label{font-size:12px;text-align:left}
+ #panelMenu{gap:8px}
+ #panelMenu .secondary{width:104px;font-size:15px}
+}
+@media(max-height:460px) and (max-aspect-ratio:4/3){
+ #menu .submenu button{width:24vw;font-size:12px;gap:.19em}
+ #menu .primary{width:38vw}
+ #menu .submenu{gap:4px}
+}
+@media(max-width:360px){#menu .submenu button{width:37vw;font-size:15px}}
+
+#hint{bottom:auto;top:calc(var(--t) + clamp(52px,8vmin,80px));padding:4px 10px}
+@media(max-width:620px){
+ #hint{top:calc(var(--t) + 80px);font-size:12px}
+}
+@media(max-width:620px) and (orientation:landscape){
+ #hint{top:calc(var(--t) + 53px);padding:3px 6px;font-size:11px}
+}

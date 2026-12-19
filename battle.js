@@ -2,24 +2,24 @@
 // One run has 15 possible seals. Rank never falls during a run.
 const rankNames=['D','C','B','A','S','SS'], rankAt=[0,2,5,8,11,14];
 const rankColor=['#bbdaff','#5fffc8','#38e1ff','#ffabdf','#ffdb58','#fff4b1'];
-const par=[18,19,24,24,29],chainGoal=[15,20,25,30,35],boostLength=3.6;
+const par=[11,10,16,19,16],chainGoal=[16,19,19,30,24],boostLength=3.6;
 let recordRank=0,recordChain=0,marks=[],seals=0,rank=0,peak=0,sectionPeak=0,sectionDamage=0;
 let flock=[],ribbons=[],blasts=[],tracks=[],impacts=[],frozen=0,swipe=0,focus=0,wingFire=0,
-    flockClock=0,pack=0,packSide=1,sweepCooldown=0,bassCooldown=0,chainGlow=0;
+    flockClock=0,pack=0,sweepCooldown=0,bassCooldown=0,chainGlow=0;
 const comboFactor=()=>1+Math.min(8,floor(streak/5));
 const boosted=()=>pulseTime>0;
 function newSortie(){
- marks=[];seals=rank=peak=frozen=chainGlow=bassCooldown=0;
+ launchDirector();marks=[];seals=rank=peak=frozen=chainGlow=bassCooldown=0;
  recordRank=clamp(Number(memory.read('flight',0))||0,0,5);
  recordChain=Number(memory.read('combo',0))||0;
 }
 function newSection(){
  flock=[];ribbons=[];tracks=[];blasts=[];impacts=[];particles=[];bubbles=[];rays=[];
  swipe=sectionPeak=sectionDamage=wingFire=sweepCooldown=flockClock=pack=focus=0;
- comboTime=streak=0;packSide=stage%2?1:-1;
+ comboTime=streak=0;
 }
 function linkCount(count){
- streak+=count;comboTime=2.15;chainGlow=.24;
+ streak+=count;comboTime=2.65;chainGlow=.24;
  sectionPeak=Math.max(sectionPeak,streak);peak=Math.max(peak,streak);
  if(streak>recordChain){memory.write('combo',streak);recordChain=streak}
 }
@@ -86,81 +86,28 @@ function slam(level){
   tone(102,29,.31,.66,'sine');bassCooldown=.07;
  }
 }
-function addDrone(x,y,kind,dx,dy,i,phase,guard=null){
- flock.push({x,y,kind,dx,dy,i,phase,t:guard?0:-i*.033,life:kind?2:1,
-  ox:x,oy:y,guard,flash:0,fired:false,dead:false});
-}
-function summon(){
- const side=packSide;packSide*=-1;
- const count=portrait?6+stage:8+stage;
- const height=.246+((pack+stage)%3)*.092;
- for(let row=0;row<2;row++)for(let i=0;i<count;i++){
-  const f=i/(count-1),dir=row?-side:side;
-  const kind=i===floor(count/2)&&(row===0||stage>1)?1:0;
-  let x=.50+dir*(f-.5)*.77,y=height+row*.108+.065*Math.cos(pi*f*2+pack);
-  addDrone(x,y,kind,dir*(.095+stage*.009),.068,i,row*pi+pack*.81);
- }
- pack++;
- flockClock=4.6-.32*stage;
-}
-function soldierSize(d){
- return unit*(d.guard?.127:d.kind?.094:.076)*(.5+.5*smooth(d.t/.64));
-}
-function sectionBarrage(w){
- const n=w.links[0];
- if(!w.boss||!n?.live||w.guardCalled||n.hp>32)return;
- w.guardCalled=true;w.attack=1.38;
- for(let i=0;i<2;i++)addDrone(n.x,n.y,1,0,0,i,i*pi,w);
- message('BREAK GUARDS',1.2);tone(155,580,.36,.16,'sawtooth');
-}
-function shielded(w){return w.boss&&flock.some(d=>d.guard===w&&!d.dead)}
-function launch(d){
- const dx=player.x-d.x,dy=player.y-d.y;
- const span=Math.max(.78,Math.hypot(dx*W,dy*H)/unit/(.31+stage*.012));
- if(shots.length<14)shots.push({x:d.x,y:d.y,vx:dx/span,vy:dy/span,life:0});
-}
-function updateFlock(dt){
- flockClock-=dt;
- if(flockClock<=0&&flock.length<13)summon();
- for(const d of flock){
-  d.t+=dt;d.flash-=dt;
-  if(d.guard){
-   const n=d.guard.links[0];
-   if(!n){d.dead=true;continue}
-   const a=d.phase+d.t*2.3;
-   d.x=clamp(n.x+.173*unit/W*cos(a),.085,.915);
-   d.y=clamp(n.y+.158*unit/H*sin(a),.19,.65);
-   if(d.t>1.5+d.i*.4&&!d.fired){launch(d);d.fired=true}
-   continue;
-  }
-  if(d.t<0)continue;
-  const t=d.t,entry=smooth(t/.77),exit=smooth((t-3.2)/1.36);
-  let a=d.phase+t*(1.64+.13*stage)+d.i*.58;
-  d.x=.5+((d.ox-.5)+d.dx*sin(t*1.9+d.phase))*(.29+.71*entry+1.62*exit);
-  d.y=.574+(d.oy-.574)*entry+d.dy*sin(a)*entry-.62*exit;
-  if(d.kind&&!d.fired&&t>1.83){d.fired=true;launch(d)}
-  if(d.y<-.04||d.x<-.04||d.x>1.04||t>4.62)d.dead=true;
- }
- flock=flock.filter(d=>!d.dead);
-}
 function zap(d,damage,source,kind){
  if(d.dead)return;
  ribbons.push({x:source.x,y:source.y,a:d.x,b:d.y,life:.16,kind});
+ if(d.kind===9&&damage<3)damage=focus>.17||boosted()?2:1;
  d.life-=damage;d.flash=.075;
  if(d.life>0)return;
  d.dead=true;deadCount++;linkCount(1);energy(d.kind?.045:.021);
- blast(d.x,d.y,!!d.guard,d.kind?sun:mint);
- award((d.guard?450:d.kind?100:40)*comboFactor());
+ droneReward(d);
+ blast(d.x,d.y,!!d.guard||d.kind===9||d.kind===7,d.kind?roster[d.kind][5]:mint);
+ award((d.kind===9?900:d.guard?450:d.kind?100:40)*comboFactor());
  if(d.guard){slam(2);pop(d.x,d.y,'BREAK',gold)}
 }
 function sweep(){
  const p=player,hot=boosted(),radius=unit*(hot?.485:swipe>0?.221:.068);
- const list=flock.filter(d=>d.t>.14&&!d.dead).map(d=>({d,l:range(p.ax,p.ay,d.x,d.y)})).sort((a,b)=>a.l-b.l);
+ const list=flock.filter(d=>d.t>(d.kind===9?.76:.34)&&!d.dead).map(d=>({d,l:range(p.ax,p.ay,d.x,d.y)})).sort((a,b)=>a.l-b.l);
  let k=0,kills=0;
  for(const {d,l} of list){
-  if(l>radius||k>=(hot?12:swipe>0?7:1))break;
+  if(l>radius+(d.kind===9?.045*unit:0))continue;
+  if(k>=(hot?12:swipe>0?7:1))break;
   const source=k%2?{x:p.ax,y:p.ay}:{x:p.x+(k%4===0?-1:1)*.074*unit/W,y:p.y};
-  zap(d,hot||focus>.17?2:1,source,hot?2:0);
+  const damage=d.kind===5&&focus>.17?4:d.kind===9&&hot?3:hot||focus>.17?2:1;
+  zap(d,damage,source,hot?2:0);
   k++;if(d.dead)kills++;
  }
  if(kills){
@@ -183,23 +130,24 @@ function volley(){
 }
 function escort(){
  const p=player;
- const auto=flock.filter(d=>d.t>.27&&!d.dead).sort((a,b)=>range(p.x,p.y,a.x,a.y)-range(p.x,p.y,b.x,b.y));
+ const auto=flock.filter(d=>d.t>.68&&!d.dead&&d.kind!==9&&d.kind!==10&&(boosted()||range(p.ax,p.ay,d.x,d.y)<unit*.34)).sort((a,b)=>range(p.x,p.y,a.x,a.y)-range(p.x,p.y,b.x,b.y));
  const n=boosted()?5:rank>=3?2:rank>=1?1:0;
  for(let i=0;i<Math.min(n,auto.length);i++){
   zap(auto[i],1,{x:p.x+((i%2?-1:1)*.148*unit/W),y:p.y},boosted()?2:1);
  }
- wingFire=boosted()?.16:.98-rank*.11;
+ wingFire=boosted()?.19:1.24-rank*.085;
 }
 function shockwave(){
  if(mode!=='play'||between>0||charge<1||boosted())return;
  charge=0;pulseTime=boostLength;inv=Math.max(inv,1.45);slam(3);
  tone(150,1120,.42,.35,'triangle');tone(730,80,.63,.18,'sawtooth');
  for(const s of shots)burst(s.x,s.y,6,mint);
- shots=[];
- let total=0;
+ shots=[];calm(1.75);
+ let total=deadCount;
  for(const d of flock)if((d.guard||d.t>0)&&!d.dead){
-  zap(d,3,player,2);total++;
+  zap(d,d.kind===9?8:4,player,2);
  }
+ total=deadCount-total;
  for(const w of waves){
   const n=w.links[0];
   if(!n?.live)continue;
