@@ -7,7 +7,7 @@
 <meta name="description" content="飛兵を一掃し、炎の翼で機械竜を撃ち抜け。片手でも遊べるドット絵の3Dシューティング。">
 <title>DUSK COIL｜ダスクコイル</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="game" data-mode="title">
@@ -45,7 +45,7 @@
    <div class="tip"><canvas id="safety"></canvas><div><b>赤い点線と輪から離れよう</b><p>自機の中心が当たり判定の目印。緑の十字を撃つと回復、雪の結晶で敵が減速。</p></div></div>
    <div class="tip"><canvas data-icon="bolt"></canvas><div><b>「解放」で炎の翼を展開</b><p>満タンで右下をタップ、またはスペースキー。敵弾と群れを払い、3.6秒間、金色の多重砲撃！ 撃破で再充電。</p></div></div>
    <div class="tip"><canvas data-icon="cup"></canvas><div><b>全5波で最高ランク SS を狙え</b><p>画面上の残り秒数・目標連撃・無傷に各1点。2点で援護機、8点で2機、14点でSS。被弾で連撃はリセット。</p></div></div>
-   <label><input id="motion" type="checkbox">画面の揺れや動きを控えめにする</label>
+   <label><input id="motion" type="checkbox">揺れ・カットイン・ヒットストップをオフ</label>
   </div>
   <div id="result" hidden><div id="record"></div><canvas id="total"></canvas><div id="report"></div></div>
   <div id="panelMenu">
@@ -63,11 +63,12 @@
  <noscript>ゲームを遊ぶには JavaScript を有効にしてください。</noscript>
 </main>
 <script src="three.min.js"></script>
-<script src="art.js?v=3"></script>
-<script src="flight.js?v=3"></script>
-<script src="bestiary.js?v=3"></script>
-<script src="encounters.js?v=3"></script>
-<script src="battle.js?v=3"></script>
-<script src="main.js?v=3"></script>
+<script src="art.js?v=4"></script>
+<script src="flight.js?v=4"></script>
+<script src="bestiary.js?v=4"></script>
+<script src="encounters.js?v=4"></script>
+<script src="battle.js?v=4"></script>
+<script src="impact.js?v=4"></script>
+<script src="main.js?v=4"></script>
 </body>
 </html>

@@ -136,7 +136,8 @@ function duel(c,time,quiet){
  for(let [px,py,f] of (portrait?[[.093,.39,.082],[.228,.32,.063],[.43,.293,.042],[.91,.605,.082],[.78,.637,.055]]:
  [[.09,.345,.095],[.155,.39,.057],[.605,.396,.06],[.553,.429,.039],[.97,.327,.075],[.06,.567,.061]])){
   let a=cx+(px-.5)*s+u*.012*sin(t+px*15),b=H*py+u*.014*cos(t*1.9+px*8);
-  draw(c,sprites.flock[0][floor(t*5+px*9)%2],a,b,u*f);
+  const type=px<.1?4:px>.86?8:px>.4?2:0;
+  draw(c,sprites.flock[type][floor(t*5+px*9)%2],a,b,u*f);
  }
  c.save();c.translate(round(x),round(y));c.rotate(-.16);
  shine(c,-size*.25,size*.18,size*.52,'#ff435d');
@@ -156,6 +157,7 @@ function duel(c,time,quiet){
   arcBolt(c,a,b+4,X,Y,core,t+.35,u*.017);
   spark(c,a,b,round(u*.024),white);
  }
+ if(!quiet)titleShock(c,X,Y,t);
  shine(c,X,Y,u*.135,'#ff8731',.8);
  for(let i=0;i<35;i++){
   const a=i*2.4+t*.22,k=(i*.468+t*1.2)%1,r=k*u*.179;
@@ -213,10 +215,19 @@ function paintBlasts(c){
   }
   for(let i=0;i<(b.big?6:3);i++)impact(c,x,y,r*(i%2?1.56:1),b.spin+i*1.33,i%2?b.col:white);
   if(b.big||f<.55)ring(c,x,y,r*1.12,b.col,true);
+  if(!quiet&&b.big){
+   for(let j=0;j<5;j++){
+    const a=b.spin+j*1.257,d=r*(.63+.46*f),size=r*.26*(1-f);
+    const u=x+d*cos(a),v=y+d*sin(a);
+    ellipse(c,u,v,size+1,size+1,'#e23b43');
+    if(size>1)ellipse(c,u,v,size,size,sun);
+   }
+  }
   c.restore();
  }
  for(const v of impacts){
   const x=v.x*W,y=v.y*H,r=unit*.056*(v.t/.146);
+  strikeSparks(c,x,y,v.t/.146,v.spin,boosted()?sun:cyan);
   impact(c,x,y,r*1.5,v.spin,sun);impact(c,x,y,r,v.spin+pi/2,white);spark(c,x,y,2);
  }
 }
@@ -313,10 +324,17 @@ function flightHUD(c){
   const a=x+floor(s.length*(5*k+3)/2),b=y+floor(k*7);
   c.save();
   if(range(player.x,player.y,a/W,b/H)<unit*.2||range(player.ax,player.ay,a/W,b/H)<unit*.15)c.globalAlpha=.34;
-  outlined(c,s,a,y,col,k,2);
+  comboBurst(c,a,y+k*3.5);
+  c.save();
+  if(!quiet&&chainGlow>0){
+   const pop=1+.22*(chainGlow/.24);
+   c.translate(a,y+k*3.5);c.scale(pop,pop);c.translate(-a,-y-k*3.5);
+  }
+  outlined(c,s,a,y,col,k,2);c.restore();
   outlined(c,'CHAIN',x+17,b+4,chainGlow>.1?white:gold,1,1);
   box(c,x-1,b+14,36,4,ink);box(c,x,b+15,34*comboTime/2.65,2,col);c.restore();
  }
+ if(between>2.3)return;
  if(between>0){
   const m=marks[marks.length-1];
   const w=Math.min(W-16,unit*.92),h=round(unit*.283),top=H*.335;
@@ -330,7 +348,7 @@ function flightHUD(c){
    label(c,[m.time.toFixed(1)+'S',String(m.chain),ok?'OK':'--'][i],x,top+h*.755,ok?white:color,1,true,1);
    box(c,x-w*.109,top+h*.923,w*.218,2,ok?mint:'#643958');
   });
- }else if(bannerTime>0&&!boss){
+ }else if(bannerTime>0&&!boss&&!cutIn){
   let k=clamp(floor(unit/108),2,4);
   outlined(c,banner,W/2,H*.216,gold,k,1);
  }

@@ -185,7 +185,7 @@ function updateFlock(dt){
 function droneReward(d){
  if(stage===1)progress++;
  if(d.kind===9){
-  progress++;shipTimer=1.15+dice()*.63;slam(2);calm(.96);
+  progress++;shipTimer=1.15+dice()*.63;calm(.96);
  }
  if(d.kind===3&&!boosted()){energy(.24);pop(d.x,d.y,'BOOST',gold)}
  if(d.kind===10&&life<4){life++;pop(d.x,d.y,'+1 HP',mint);tone(572,1212,.28,.2,'triangle')}

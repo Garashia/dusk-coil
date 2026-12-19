@@ -14,15 +14,24 @@ function newSortie(){
  recordChain=Number(memory.read('combo',0))||0;
 }
 function newSection(){
+ clearImpact();
  flock=[];ribbons=[];tracks=[];blasts=[];impacts=[];particles=[];bubbles=[];rays=[];
  swipe=sectionPeak=sectionDamage=wingFire=sweepCooldown=flockClock=pack=focus=0;
  comboTime=streak=0;
 }
 function linkCount(count){
+ const before=streak;
  streak+=count;comboTime=2.65;chainGlow=.24;
+ if(floor(streak/10)>floor(before/10)){
+  comboMark=10*floor(streak/10);comboPing=.55;
+  const pitch=555+Math.min(6,comboMark/10)*78;
+  tone(pitch,pitch*1.5,.105,.12,'triangle');
+  tone(pitch*1.5,pitch*2,.15,.14,'triangle',.083);
+ }
  sectionPeak=Math.max(sectionPeak,streak);peak=Math.max(peak,streak);
  if(streak>recordChain){memory.write('combo',streak);recordChain=streak}
 }
+let promotion=false;
 function tally(){
  let flags=[stageTime<=par[stage],sectionPeak>=chainGoal[stage],sectionDamage===0];
  let medals=flags.filter(Boolean).length;
@@ -33,7 +42,11 @@ function tally(){
  if(rank>recordRank){memory.write('flight',rank);recordRank=rank}
  award(life*500+medals*1000);
  message(rank>prev?'RANK UP  '+rankNames[rank]:'WAVE CLEAR',2.25);
- if(rank>prev){for(let i=0;i<4;i++)tone(440*2**(i/4),440*2**(i/4),.25,.12,'triangle',.3+i*.075)}
+ promotion=rank>prev;
+}
+function scoreChime(){
+ chord();
+ if(promotion){for(let i=0;i<4;i++)tone(440*2**(i/4),440*2**(i/4),.25,.12,'triangle',.3+i*.075)}
 }
 function flightReport(){
  const el=$('report');el.replaceChildren();
@@ -76,16 +89,6 @@ function blast(x,y,big=false,col=gold,delay=0){
  if(!delay)burst(x,y,big?19:7,col);
  if(blasts.length>64)blasts.shift();
 }
-function slam(level){
- if(!quiet){
-  frozen=Math.max(frozen,level===3?.085:level===2?.047:.027);
-  shake=Math.max(shake,level*.062);
- }
- if(bassCooldown<=0||level>1){
-  tone(185+level*25,30,.17+level*.066,.33,'sawtooth');
-  tone(102,29,.31,.66,'sine');bassCooldown=.07;
- }
-}
 function zap(d,damage,source,kind){
  if(d.dead)return;
  ribbons.push({x:source.x,y:source.y,a:d.x,b:d.y,life:.16,kind});
@@ -96,7 +99,10 @@ function zap(d,damage,source,kind){
  droneReward(d);
  blast(d.x,d.y,!!d.guard||d.kind===9||d.kind===7,d.kind?roster[d.kind][5]:mint);
  award((d.kind===9?900:d.guard?450:d.kind?100:40)*comboFactor());
- if(d.guard){slam(2);pop(d.x,d.y,'BREAK',gold)}
+ if(d.guard||d.kind===9||d.kind===7){
+  hitBeat(d.kind===7?'sweep':'armor',d.x,d.y,sprites.flock[d.kind][0],soldierSize(d));
+  if(d.guard)pop(d.x,d.y,'BREAK',gold);
+ }
 }
 function sweep(){
  const p=player,hot=boosted(),radius=unit*(hot?.485:swipe>0?.221:.068);
@@ -112,7 +118,7 @@ function sweep(){
  }
  if(kills){
   tone(320*2**((streak%12)/12),1150,.103,.12,'square');
-  if(kills>=4&&sweepCooldown<=0){slam(1);sweepCooldown=.34}
+  if(kills>=3&&sweepCooldown<=0){hitBeat('sweep',p.ax,p.ay);sweepCooldown=.34}
  }
 }
 function volley(){
@@ -139,7 +145,7 @@ function escort(){
 }
 function shockwave(){
  if(mode!=='play'||between>0||charge<1||boosted())return;
- charge=0;pulseTime=boostLength;inv=Math.max(inv,1.45);slam(3);
+ $('hint').hidden=true;charge=0;pulseTime=boostLength;inv=Math.max(inv,1.45);hitBeat('release',player.x,player.y);
  tone(150,1120,.42,.35,'triangle');tone(730,80,.63,.18,'sawtooth');
  for(const s of shots)burst(s.x,s.y,6,mint);
  shots=[];calm(1.75);
@@ -154,7 +160,8 @@ function shockwave(){
   ribbons.push({x:player.x,y:player.y,a:n.x,b:n.y,life:.16,kind:2});
   strike(w,0,5);
  }
- if(total>0)pop(.5,.38,total+' KO!',gold);
+ if(cutIn)cutIn.count=total;
+ else if(total>0&&!contact?.final)pop(.5,.38,total+' KO!',gold);
  pulseUI();
 }
 function advanceFx(dt){
@@ -163,7 +170,8 @@ function advanceFx(dt){
  ribbons=ribbons.filter(r=>(r.life-=dt)>0);tracks=tracks.filter(r=>(r.t-=dt)>0);
  impacts=impacts.filter(v=>(v.t-=dt)>0);
  if(swipe>0||boosted()){
-  tracks.push({x:player.ax,y:player.ay,t:.19});
+  tracks.push({x:player.ax,y:player.ay,px:player.x,py:player.y,span:boosted()?.18:.11,t:.19});
+  if(tracks.length>30)tracks.shift();
  }
  if(particles.length>380)particles.splice(0,particles.length-380);
 }

@@ -11,7 +11,7 @@ const memory={
 let best=Number(memory.read('score',0))||0,muted=!!memory.read('muted',false),
  quiet=!!memory.read('quiet',matchMedia('(prefers-reduced-motion: reduce)').matches);
 $('motion').checked=quiet;
-$('motion').onchange=()=>{quiet=$('motion').checked;dirty=true;memory.write('quiet',quiet)};
+$('motion').onchange=()=>{quiet=$('motion').checked;if(quiet)clearImpact();dirty=true;memory.write('quiet',quiet)};
 let audio,master,beat=0,nextNote=0;
 function unlock(){
  if(muted||!window.AudioContext)return;
@@ -274,13 +274,16 @@ function strike(w,j,dmg){
  const reward=(j===0?(w.boss?3500:400)+75*(w.links.length-1):200)*comboFactor();
  if(j===0){
   w.links.forEach((v,k)=>{if(v.live)blast(v.x,v.y,k===0,k%2?mint:gold,k*.029)});
-  slam(w.boss?3:2);
+  hitBeat(w.boss?'queen':w.fragment?'armor':'head',n.x,n.y,w.boss?sprites.empress:colorsets[stage].crest,n.d,facingRight(w,n));
   if(!w.fragment)progress++;
   w.links.length=0;deadCount++;tone(440,100,.13,.14,'triangle');
  }else{
   const fork=j<w.links.length-1;
   split(w,j);blast(n.x,n.y,false,mint);tone(660,1230,.15,.18);
-  if(fork)pop(n.x,n.y-.04,'SPLIT!',mint);
+  if(fork){
+   hitBeat('cut',n.x,n.y,colorsets[stage].orb,n.d);
+   pop(n.x,n.y-.04,'SPLIT!',mint);
+  }
  }
  burst(n.x,n.y);pop(n.x,n.y+.025,'+'+reward);award(reward);
 }
@@ -330,7 +333,7 @@ function targets(){
  return bestHit;
 }
 function step(dt){
- if(frozen>0){frozen=Math.max(0,frozen-dt);return}
+ dt=hitClock(dt);if(dt<=0)return;
  elapsed+=dt;if(between<=0)stageTime+=dt;music(dt);
  const prevX=player.ax,prevY=player.ay;
  sweepCooldown-=dt;bassCooldown-=dt;chainGlow-=dt;wingFire-=dt;
@@ -356,7 +359,9 @@ function step(dt){
  const enemyDt=dt*(frost>0?.54:1);
  frost=Math.max(0,frost-dt);
  if(between>0){
+  const pendingChime=between>2.3;
   between-=dt;
+  if(pendingChime&&between<=2.3)scoreChime();
   if(between<=0){
    if(stage===4){finish(true);return}
    life=Math.min(4,life+1);stage++;beginWave();
@@ -393,7 +398,10 @@ function step(dt){
   if(progress>=op.goal){
    for(const d of flock)if(d.t>=0)blast(d.x,d.y,false,mint);
    for(const w of waves)for(const n of w.links)if(n.live)blast(n.x,n.y,false,mint);
-   shots=[];flock=[];waves=[];pending=null;between=2.3;$('hint').hidden=true;tally();chord();
+   shots=[];flock=[];waves=[];pending=null;
+   between=quiet?2.3:stage===4?3.46:2.72;
+   $('hint').hidden=true;tally();
+   if(quiet)scoreChime();
   }else if(formation>0&&formation<levelSizes[stage].length&&!waves.some(w=>!w.fragment)){
    delay=Math.min(delay,stage===0?1.65:1.23);
   }
@@ -418,11 +426,13 @@ function ring(c,x,y,r,col,dots=false){
 function playfield(c){
  let p=player,x=p.x*W,y=p.y*H,u=unit,sz=u*.171;
  c.save();
+ impactCamera(c);
  if(!quiet&&shake>0)c.translate(round(sin(elapsed*200)*shake*11),round(cos(elapsed*160)*shake*11));
  landscape(c,elapsed*(quiet?.18:1.5),quiet?0:(.5-p.x)*u*.086,quiet);
  // Separate the field of play from the sky and keep shots legible.
  box(c,0,0,W,H,boosted()?'#230f4380':'#200e392d');
  if(!quiet&&between<=0)speedStreaks(c,elapsed*(boosted()?2.1:1),boosted()?.88:.33);
+ impactSky(c);
  paintFlock(c,false);
  for(const w of waves){
   if(w.lock&&w.age<w.runAt+1.25){
@@ -445,11 +455,7 @@ function playfield(c){
  for(const {n,j,w} of list){
   let x=n.x*W,y=n.y*H;
   c.save();c.translate(round(x),round(y));
-  if(!j){
-   const a=w.speed*(w.age-n.i*.188)+w.phase+w.steer;
-   const approach=[cos(a-.94),-sin(a*.97),.74*cos(a*.74)*cos(a*.48)-.48*sin(a*.74)*sin(a*.48),cos(a-.51)][w.route];
-   if(w.side*approach>0)c.scale(-1,1);
-  }
+  if(!j&&facingRight(w,n))c.scale(-1,1);
   const skin=colorsets[stage];
   if(!j&&w.boss)queenCrown(c,n.d,w);
   draw(c,j?skin.orb:w.boss?sprites.empress:skin.crest,0,0,n.d);
@@ -460,8 +466,9 @@ function playfield(c){
   }
   c.restore();
  }
- paintFlock(c,true);paintBeams(c);paintBlasts(c);
+ paintFlock(c,true);wingTrail(c);paintBeams(c);paintBlasts(c);
  for(const v of particles)box(c,v.x*W,v.y*H,round(v.ttl*5)+1,round(v.ttl*5)+1,v.color);
+ aftershock(c);
  drawWarnings(c);
  for(const s of shots){
   const xx=s.x*W,yy=s.y*H,r=round(u*.024);
@@ -473,19 +480,23 @@ function playfield(c){
  paintPilot(c,sz);c.restore();
  const core=Math.max(2,round(u*.011));
  ellipse(c,x,y,core+1,core+1,ink);ellipse(c,x,y,core,core,inv>0?gold:mint);box(c,x-1,y-1,2,2,white);
- // Reticle follows the firing solution, not the sprite's feet.
- const ax=p.ax*W,ay=p.ay*H,r=round(.048*u),target=targets();
- for(const a of [-1,1])for(const b of [-1,1]){
-  const tx=ax+a*r,ty=ay+b*r;
-  for(let j=0;j<2;j++){
-   const color=j?(target?'#fbff61':white):ink;
-   box(c,tx-(a>0?r*.48:0)+j-1,ty+j-1,r*.48+3-j*2,4-j*2,color);
-   box(c,tx+j-1,ty-(b>0?r*.48:0)+j-1,4-j*2,r*.48+3-j*2,color);
+ if(between<=0&&!contact?.final){
+  // Reticle follows the firing solution, not the sprite's feet.
+  const ax=p.ax*W,ay=p.ay*H,r=round(.048*u),target=targets();
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const tx=ax+a*r,ty=ay+b*r;
+   for(let j=0;j<2;j++){
+    const color=j?(target?'#fbff61':white):ink;
+    box(c,tx-(a>0?r*.48:0)+j-1,ty+j-1,r*.48+3-j*2,4-j*2,color);
+    box(c,tx+j-1,ty-(b>0?r*.48:0)+j-1,4-j*2,r*.48+3-j*2,color);
+   }
   }
+  box(c,ax-1,ay-1,4,4,ink);box(c,ax,ay,2,2,target?gold:mint);
  }
- box(c,ax-1,ay-1,4,4,ink);box(c,ax,ay,2,2,target?gold:mint);
- for(let b of bubbles.slice(-5))outlined(c,b.str,clamp(b.x*W,24,W-24),b.y*H,b.col,1,1);
- flightHUD(c);
+ if(!contact?.final)for(let b of bubbles.slice(-5))outlined(c,b.str,clamp(b.x*W,24,W-24),b.y*H,b.col,1,1);
+ c.restore();
+ c.save();
+ impactOverlay(c);flightHUD(c);
  if(inv>2.48&&!quiet){c.strokeStyle='#ff324699';c.lineWidth=6;c.strokeRect(0,0,W,H)}
  c.restore();
 }
